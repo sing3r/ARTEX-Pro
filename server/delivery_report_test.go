@@ -246,7 +246,7 @@ func TestDeliveryTrafficEvidenceMarksMissingAndBinaryMaterial(t *testing.T) {
 		t.Fatal("renderer invented a response protocol version")
 	}
 	missing, err := renderDeliveryTrafficEvidence(nil, nil)
-	if err != nil || !strings.Contains(missing, "未绑定 ARTEX HTTP 流量") || strings.Contains(missing, "\n## ") {
+	if err != nil || !strings.Contains(missing, "未绑定平台 HTTP 流量") || strings.Contains(missing, "\n## ") {
 		t.Fatalf("missing traffic was not reported inside the existing section: %q, %v", missing, err)
 	}
 }
@@ -451,9 +451,9 @@ func TestGeneratedDeliveryReportStoresReadableNarrative(t *testing.T) {
 	const vector = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
 	const ledgerNote = "复核分组记在台账的蓝色标签下。"
 	const detailed = "## 详细报告\n\n两次返回逐字节相同（seq 5–11）。\n" + ledgerNote
-	const fieldMarker = "<!-- artex:developer-report-fields-v1 -->\n"
+	const fieldMarker = "<!-- platform:developer-report-fields-v1 -->\n"
 	const descriptionTail = "\n已确认影响：其他部门的目录名称可见。\n触发位置：文档中心的预览页，日常操作是打开文档预览。"
-	const markedFacts = "<!-- artex:developer-test-facts-v1 -->\n测试角色：普通账号。\n预期行为：列表仅显示当前部门的记录。\n实际结果：显示了其他部门的目录。\n未验证范围：现有记录无法确认响应包含用户列表。"
+	const markedFacts = "<!-- platform:developer-test-facts-v1 -->\n测试角色：普通账号。\n预期行为：列表仅显示当前部门的记录。\n实际结果：显示了其他部门的目录。\n未验证范围：现有记录无法确认响应包含用户列表。"
 	const repair = fieldMarker + "修复措施：服务端按当前用户权限限制可见目录。\n修复后验收：无权限时应拒绝访问。"
 	withFields := func(phenomenon, note string) string {
 		report := deliveryReportFixture(fieldMarker+"漏洞现象："+phenomenon+descriptionTail+note, vector)

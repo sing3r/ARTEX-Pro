@@ -202,8 +202,8 @@ func TestDeliveryReportKeepsExecutionLedgerOutOfDeliveryBody(t *testing.T) {
 		"在链路树中用“入口：”“校验缺口：”“实际影响：”标明对应的业务节点",
 		"缺陷行为已确认时，即使没有源码，也要写清应在什么业务环节应用哪条规则",
 		"涉及多个环节的同一授权规则应覆盖所有已确认的环节",
-		"<!-- artex:developer-test-facts-v1 -->",
-		"<!-- artex:developer-report-fields-v1 -->",
+		"<!-- platform:developer-test-facts-v1 -->",
+		"<!-- platform:developer-report-fields-v1 -->",
 		"描述按行写“漏洞现象：”“已确认影响：”“触发位置：”",
 		"修复建议按行写“修复措施：”和“修复后验收：”",
 		"材料无法确认某种影响时，在未验证范围直接说清无法确认什么",
@@ -230,7 +230,7 @@ func TestDeliveryReportKeepsExecutionLedgerOutOfDeliveryBody(t *testing.T) {
 	if !strings.Contains(DeliveryReportDraftRules, "描述最后另起一行写“触发位置：…”") {
 		t.Fatal("JSON drafts must include the same location guidance as Markdown reports")
 	}
-	if !strings.Contains(DeliveryReportDraftRules, "<!-- artex:developer-test-facts-v1 -->") {
+	if !strings.Contains(DeliveryReportDraftRules, "<!-- platform:developer-test-facts-v1 -->") {
 		t.Fatal("JSON drafts must include the same verified test fields as Markdown reports")
 	}
 	if strings.Contains(DeliveryReportWritingRules, "JSON 的 description 字段") || !strings.Contains(DeliveryReportDraftRules, "description 用短句写问题") ||

@@ -2364,7 +2364,7 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stage, err := os.MkdirTemp("", "artex-finding-export-")
+	stage, err := os.MkdirTemp("", "finding-export-")
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return

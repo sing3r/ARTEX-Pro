@@ -52,7 +52,7 @@ Content-Length: 25
 
 在数据库中为业务编号建立唯一约束。重复提交返回冲突，不再生成新记录。源码位置未核实。
 
-<!-- artex:bound-traffic-evidence -->
+<!-- platform:bound-traffic-evidence -->
 
 ### 固定样本原始材料
 

@@ -41,7 +41,7 @@ Content-Length: 0
 
 目前不能据此给出代码修复结论。请分别用 A、B 的获授权账号正常登录，保存 A 下载本人文件的完整响应，再用 B 请求同一文件并保存完整响应；核对两次响应内容和文件归属。
 
-<!-- artex:bound-traffic-evidence -->
+<!-- platform:bound-traffic-evidence -->
 
 ### 固定样本原始材料
 

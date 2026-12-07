@@ -77,7 +77,7 @@ func (s *Server) downloadFindingBurpPackage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="artex-finding-%d-burp.zip"`, access.findingID))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="finding-%d-burp.zip"`, access.findingID))
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Length", strconv.Itoa(len(archive)))
@@ -174,9 +174,9 @@ func buildBurpReproductionArchive(evidenceVersion int64, exchanges []burpPackage
 	if err := writeBurpArchiveFile(archive, "manifest.json", manifestBytes); err != nil {
 		return nil, errors.Join(err, archive.Close())
 	}
-	readme := []byte("ARTEX Burp 复测包\n\n" +
+	readme := []byte("Burp 复测包\n\n" +
 		"requests/ 下的文件包含完整 HTTP 请求，可逐个复制到 Burp Suite Repeater 后复测。\n" +
-		"请求头与请求正文来自漏洞绑定的 ARTEX 流量证据；请求正文按采集字节保留，Authorization、Cookie、业务参数等值不做脱敏。\n" +
+		"请求头与请求正文来自漏洞绑定的平台流量证据；请求正文按采集字节保留，Authorization、Cookie、业务参数等值不做脱敏。\n" +
 		"为便于 Burp 重放，包内请求统一使用 CRLF，并按采集正文长度整理 Content-Length；缺失 Host 时从同一条采集 URL 补入。\n" +
 		"responses/ 下是同次采集的响应证据，响应状态行与消息长度按保存的状态码和正文长度整理，供核对使用。\n" +
 		"这些文件不是 Burp 项目文件，也不是 TLS/TCP 层逐字节抓包；包内没有发送或执行任何请求。\n" +

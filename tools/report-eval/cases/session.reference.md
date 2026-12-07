@@ -41,7 +41,7 @@ Content-Length: 0
 
 退出时由服务端撤销当前会话，并在后续请求中检查撤销状态。仅删除客户端 Cookie 不能阻止旧会话重放；当前会话实现和代码位置未核实。
 
-<!-- artex:bound-traffic-evidence -->
+<!-- platform:bound-traffic-evidence -->
 
 ### 固定样本原始材料
 

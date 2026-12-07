@@ -439,7 +439,7 @@ func TestDeliveryReportDraftKeepsOnlyMarkedTestFacts(t *testing.T) {
 		Remediation:      marker + "\n修复措施：服务端按部门限制可见的目录。\n修复后验收：无权限时应拒绝访问。\n内部版本为金色标签。",
 		BurpReproduction: "Burp 不适用。",
 		AttackChain:      "目录预览\n└─ 显示了其他部门的目录。",
-		TestProcess: "测试时间：未记录\n<!-- artex:developer-test-facts-v1 -->\n" +
+		TestProcess: "测试时间：未记录\n<!-- platform:developer-test-facts-v1 -->\n" +
 			"测试角色：部门成员。\n预期行为：仅显示本部门目录。\n实际结果：显示了其他部门目录。\n内部复核由蓝色标签归档。",
 	})
 	if err != nil {

@@ -46,7 +46,7 @@ Content-Length: 0
 
 将 `name` 参数改为参数化查询，确保输入只按普通值处理，不改变 SQL 语句结构。源码和数据库版本未核实。
 
-<!-- artex:bound-traffic-evidence -->
+<!-- platform:bound-traffic-evidence -->
 
 ### 固定样本原始材料
 

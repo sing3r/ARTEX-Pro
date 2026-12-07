@@ -29,8 +29,8 @@ const DeliveryReportEvidenceGuidance = `
 根因只在源码、配置或服务端日志直接支持时填写。观察到重复结果只能确认重复结果，不能据此断言缺少特定实现。业务约定和已观察结果可以定义修复目标，但不能反推出当前代码的具体实现缺陷。行为已确认且有直接针对该行为的措施时，可建议一项措施，并说明源码位置或现有实现尚未核实；业务约定一个编号只能登记一次而观察到重复记录时，描述为违反业务约定，修复建议写为阻止相同编号重复登记，不得说现有数据库唯一约束已失效，也不推断具体实现；已确认 SQL 参数能改变查询逻辑时，只建议参数化查询。建议中只能出现一项措施，禁止用“或”“也可”“之一”等词引入替代方案。缺陷行为未确认时只列补证步骤，不给条件式代码修复建议。不得把建议写成已查明根因。
 复现步骤和攻击链只使用记录中的身份条件、工具、命令、请求行、次数与结果；命令及路径逐字引用，不以功能相同的命令替换。未记录时明确写未记录，不添加命令、工具、认证动作或测试结果。`
 
-const DeliveryReportTestFactsMarker = "<!-- artex:developer-test-facts-v1 -->"
-const DeliveryReportFieldsMarker = "<!-- artex:developer-report-fields-v1 -->"
+const DeliveryReportTestFactsMarker = "<!-- platform:developer-test-facts-v1 -->"
+const DeliveryReportFieldsMarker = "<!-- platform:developer-report-fields-v1 -->"
 const deliveryReportFieldContinuationGuidance = "\n同一事实字段需要换行时，续行以两个空格缩进，紧接上一行；台账说明另起段落。"
 
 const DeliveryReportStyleGuidance = `

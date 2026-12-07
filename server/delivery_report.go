@@ -25,7 +25,7 @@ import (
 const (
 	deliveryReportMaxBytes         = 8 << 20
 	deliveryReportEvidenceMaxBytes = 4 << 20
-	deliveryEvidenceAppendixMarker = "<!-- artex:bound-traffic-evidence -->"
+	deliveryEvidenceAppendixMarker = "<!-- platform:bound-traffic-evidence -->"
 )
 
 var (
@@ -1882,13 +1882,13 @@ func (s *Server) appendDeliveryTrafficEvidence(ctx context.Context, findingID, e
 
 func renderDeliveryTrafficEvidence(store *evidence.Store, bindings []db.FindingTrafficBinding) (string, error) {
 	if len(bindings) == 0 {
-		return "### 平台 HTTP 流量证据\n\n该漏洞未绑定 ARTEX HTTP 流量。若正文引用了任务记录中的其他原始报文，应注明其实际来源；没有原始内容的部分不能推测补写。", nil
+		return "### 平台 HTTP 流量证据\n\n该漏洞未绑定平台 HTTP 流量。若正文引用了任务记录中的其他原始报文，应注明其实际来源；没有原始内容的部分不能推测补写。", nil
 	}
 	if err := validateDeliveryTrafficEvidenceSize(bindings); err != nil {
 		return "", err
 	}
 	var out strings.Builder
-	out.WriteString("### 平台留存的 HTTP 请求与响应\n\n以下内容取自本漏洞绑定的 ARTEX 流量证据。头部由平台采集时整理，协议首行、头部顺序和换行格式可能与网络原始字节不同；正文读取完整留存内容。这里不补造协议版本、缺失请求头或响应头。每个代码块仅含一条留存报文，复现时应核对目标协议、TLS 和认证状态。\n")
+	out.WriteString("### 平台留存的 HTTP 请求与响应\n\n以下内容取自本漏洞绑定的平台流量证据。头部由平台采集时整理，协议首行、头部顺序和换行格式可能与网络原始字节不同；正文读取完整留存内容。这里不补造协议版本、缺失请求头或响应头。每个代码块仅含一条留存报文，复现时应核对目标协议、TLS 和认证状态。\n")
 	for _, binding := range bindings {
 		request, requestBinary, err := readDeliveryHTTPPacket(store, binding.Snapshot, "request")
 		if err != nil {
@@ -1902,7 +1902,7 @@ func renderDeliveryTrafficEvidence(store *evidence.Store, bindings []db.FindingT
 		if binding.Snapshot.CapturedAt > 0 {
 			capturedAt = time.Unix(binding.Snapshot.CapturedAt, 0).In(time.FixedZone("UTC+08:00", 8*60*60)).Format(time.RFC3339)
 		}
-		fmt.Fprintf(&out, "\n#### 证据绑定 %d\n\n- 角色：%s\n- 来源：ARTEX 平台流量\n- 源流量编号：%s\n- 采集时间：%s\n- 请求地址：%s\n- 用途：%s\n",
+		fmt.Fprintf(&out, "\n#### 证据绑定 %d\n\n- 角色：%s\n- 来源：平台流量\n- 源流量编号：%s\n- 采集时间：%s\n- 请求地址：%s\n- 用途：%s\n",
 			binding.ID, deliveryBindingRoleLabel(binding.Role), deliveryEvidenceMetadata(binding.Snapshot.SourceTrafficID),
 			capturedAt, deliveryEvidenceMetadata(binding.Snapshot.URL), deliveryEvidenceMetadata(binding.Note))
 		out.WriteString("\n##### 请求包\n\n")
@@ -1964,7 +1964,7 @@ func markdownPacketBlock(packet string) string {
 	return fence + "http\n" + packet + "\n" + fence
 }
 
-const missingTrafficPacket = "未绑定 ARTEX 平台 HTTP 流量。若任务证据或执行记录中另有原始请求/响应，应从原始证据中引用并注明来源；仅凭流量未绑定不能断言未采集。"
+const missingTrafficPacket = "未绑定平台 HTTP 流量。若任务证据或执行记录中另有原始请求/响应，应从原始证据中引用并注明来源；仅凭流量未绑定不能断言未采集。"
 
 func deliveryHTTPPacket(store *evidence.Store, snapshot db.TrafficEvidenceSnapshot, side string) (string, error) {
 	packet, _, err := readDeliveryHTTPPacket(store, snapshot, side)

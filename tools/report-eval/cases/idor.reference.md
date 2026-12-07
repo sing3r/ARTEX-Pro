@@ -44,7 +44,7 @@ Content-Length: 26
 
 服务端修改作业前校验当前账号是否为创建者或已获授权的协作者。无权访问时拒绝请求，并保持作业设置和状态不变。
 
-<!-- artex:bound-traffic-evidence -->
+<!-- platform:bound-traffic-evidence -->
 
 ### 固定样本原始材料
 
