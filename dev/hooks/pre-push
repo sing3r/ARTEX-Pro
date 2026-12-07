@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# pre-push：推送前跑全量 Go 测试（server 包较慢，约 80 秒），确认不会把红推到远端。
+# 跳过：git push --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 0
+
+printf '\033[36m[pre-push] 运行全量 Go 测试…\033[0m\n'
+TEST_DSN=""
+if [ -x "$HOME/artexpro/dev/testdb.sh" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^artexpro-postgres$'; then
+  TEST_DSN=$("$HOME/artexpro/dev/testdb.sh" 2>/dev/null | tail -1)
+fi
+if [ -z "$TEST_DSN" ]; then
+  printf '\033[33m[pre-push] 测试库不可用，跳过（建议先启动 artexpro-postgres）\033[0m\n'
+  exit 0
+fi
+if ! ARTEX_PG_DSN="$TEST_DSN" ARTEX_TEST_PG_DSN="$TEST_DSN" \
+     go test -p 1 -count=1 ./... >/tmp/artex-prepush-test.err 2>&1; then
+  printf '\033[31m[pre-push] 测试失败，已阻止推送:\033[0m\n'
+  grep -E '^--- FAIL|^FAIL' /tmp/artex-prepush-test.err | head -15
+  printf '详情: /tmp/artex-prepush-test.err\n'
+  exit 1
+fi
+printf '\033[32m[pre-push] 通过\033[0m\n'

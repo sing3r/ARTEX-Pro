@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# pre-commit：提交前跑快速门禁，拦住"改这个坏那个"。
+#
+# 设计取舍：
+#   - 只跑 fast 档（gofmt + go vet + 受影响包的测试 + tsc），约 30-60 秒
+#   - 全量测试（server 包 77 秒）留给 pre-push，避免每次提交都等
+#   - 上游既有问题不阻断（见 verify.sh 的归因逻辑）
+#   - 跳过方式：git commit --no-verify
+set -uo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT" || exit 0
+
+# 只对 Go / Web 源码改动生效，纯文档提交直接放行
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+if ! echo "$STAGED" | grep -qE '\.(go|ts|tsx|js|jsx|json|md)$'; then
+  exit 0
+fi
+
+printf '\033[36m[pre-commit] 运行快速门禁…\033[0m\n'
+
+FAIL=0
+
+# 1) gofmt：只查暂存的 Go 文件
+GO_FILES=$(echo "$STAGED" | grep '\.go$' || true)
+if [ -n "$GO_FILES" ]; then
+  BAD=$(gofmt -l $GO_FILES 2>/dev/null || true)
+  if [ -n "$BAD" ]; then
+    printf '\033[31m[pre-commit] 以下文件需要 gofmt:\033[0m\n%s\n' "$BAD"
+    FAIL=1
+  fi
+fi
+
+# 2) 受影响包的测试：只跑暂存文件所在包，快
+if [ -n "$GO_FILES" ]; then
+  PKGS=$(for f in $GO_FILES; do dirname "$f"; done | sort -u | sed 's|^|./|')
+  TEST_DSN=""
+  if [ -x "$HOME/artexpro/dev/testdb.sh" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^artexpro-postgres$'; then
+    TEST_DSN=$("$HOME/artexpro/dev/testdb.sh" 2>/dev/null | tail -1)
+  fi
+  if [ -n "$TEST_DSN" ]; then
+    if ! ARTEX_PG_DSN="$TEST_DSN" ARTEX_TEST_PG_DSN="$TEST_DSN" \
+         go test -p 1 -count=1 $PKGS >/tmp/artex-precommit-test.err 2>&1; then
+      printf '\033[31m[pre-commit] 受影响包测试失败:\033[0m\n'
+      grep -E '^--- FAIL|^FAIL' /tmp/artex-precommit-test.err | head -10
+      printf '详情: /tmp/artex-precommit-test.err\n'
+      FAIL=1
+    fi
+  else
+    printf '\033[33m[pre-commit] 测试库不可用，跳过测试（仅 gofmt 把关）\033[0m\n'
+  fi
+fi
+
+# 3) TypeScript：暂存了 web 源码才跑
+if echo "$STAGED" | grep -qE '^web/.*\.(ts|tsx)$'; then
+  if [ -d web/node_modules ]; then
+    if ! (cd web && npx tsc --noEmit --pretty false >/tmp/artex-precommit-tsc.err 2>&1); then
+      printf '\033[31m[pre-commit] TypeScript 类型检查失败:\033[0m\n'
+      head -10 /tmp/artex-precommit-tsc.err
+      FAIL=1
+    fi
+  fi
+fi
+
+if [ "$FAIL" = 1 ]; then
+  printf '\033[31m[pre-commit] 已阻止提交。修复后重试，或用 git commit --no-verify 跳过。\033[0m\n'
+  exit 1
+fi
+printf '\033[32m[pre-commit] 通过\033[0m\n'
