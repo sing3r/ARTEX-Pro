@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/url"
 	"os/exec"
@@ -14,6 +15,7 @@ import (
 
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/wpsec/ARTEX-local/db"
+	"github.com/wpsec/ARTEX-local/netprofile"
 )
 
 const (
@@ -177,7 +179,17 @@ func executeWAFW00F(parent context.Context, target string, timeoutSeconds int) (
 	defer cancel()
 	// -r avoids following a redirect into a different host. Do not use -a: the
 	// default first-match behavior intentionally minimizes anomalous requests.
-	args := []string{"-o", "-", "-f", "json", "--no-colors", "-r", "-T", strconv.Itoa(timeoutSeconds), "-p", run.EgressProxy, target}
+	// -H 让 wafw00f 使用外部头文件（整体替换其自带默认头集合），默认内容来自
+	// netprofile：浏览器化全量头 + 池化 UA；ARTEX_UA_MODE=tool 时不加 -H。
+	args := []string{"-o", "-", "-f", "json", "--no-colors", "-r", "-T", strconv.Itoa(timeoutSeconds), "-p", run.EgressProxy}
+	if headerFile, cleanupHeader, headerErr := netprofile.WAFW00FHeaderFile(); headerErr != nil {
+		log.Printf("[wafw00f] 生成请求头覆盖文件失败，本次沿用工具默认头: %v", headerErr)
+	} else if headerFile != "" {
+		defer cleanupHeader()
+		args = append(args, "-H", headerFile)
+	}
+	// optparse 在遇到第一个非选项参数后停止解析，target 必须放在 -H 之后追加。
+	args = append(args, target)
 	raw, commandErr := runWAFW00FCommand(ctx, binary, args)
 	records, err := parseWAFW00FJSON(raw)
 	if err != nil {
