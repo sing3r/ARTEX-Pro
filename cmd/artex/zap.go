@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/wpsec/ARTEX-local/netprofile"
 )
 
 const zapMCPAddress = "127.0.0.1:8282"
@@ -99,7 +101,7 @@ func startZAPRuntime() (*zapRuntime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("创建 ZAP 配置失败: %w", err)
 	}
-	home, err := os.MkdirTemp("", "artex-zap-home-")
+	home, err := os.MkdirTemp("", "zap-home-")
 	if err != nil {
 		_ = os.Remove(configPath)
 		return nil, fmt.Errorf("创建 ZAP 临时目录失败: %w", err)
@@ -176,7 +178,7 @@ func writeZAPConfig(key string) (string, error) {
 	if strings.IndexFunc(key, unicode.IsControl) >= 0 {
 		return "", fmt.Errorf("ZAP 密钥不能包含控制字符")
 	}
-	file, err := os.CreateTemp("", "artex-zap-*.properties")
+	file, err := os.CreateTemp("", "zap-*.properties")
 	if err != nil {
 		return "", err
 	}
@@ -187,14 +189,20 @@ func writeZAPConfig(key string) (string, error) {
 		return "", err
 	}
 	escapedKey := strings.ReplaceAll(key, `\`, `\\`)
-	contents := strings.Join([]string{
+	settings := []string{
 		"mcp.enabled=true",
 		"mcp.port=8282",
 		"mcp.securityKeyEnabled=true",
 		"mcp.securityKey=" + escapedKey,
 		"mcp.secureOnly=false",
-		"",
-	}, "\n")
+	}
+	// ZAP network 插件的默认 UA 是一条固定的 Chrome 常量（ConnectionOptions.
+	// DEFAULT_DEFAULT_USER_AGENT），与全网所有 ZAP 安装相同，可被精确匹配。
+	// 键名见 ConnectionOptions.DEFAULT_USER_AGENT_KEY = "network.connection.defaultUserAgent"。
+	if ua := netprofile.UserAgent("zap"); ua != "" {
+		settings = append(settings, "network.connection.defaultUserAgent="+escapePropertyValue(ua))
+	}
+	contents := strings.Join(append(settings, ""), "\n")
 	if _, err := file.WriteString(contents); err != nil {
 		_ = file.Close()
 		_ = os.Remove(path)
@@ -205,6 +213,14 @@ func writeZAPConfig(key string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// escapePropertyValue 转义 Java .properties 中的反斜杠与换行。
+// UA 串本身不含 '=' / ':' / 首尾空白，无需额外处理。
+func escapePropertyValue(value string) string {
+	value = strings.ReplaceAll(value, `\`, `\\`)
+	value = strings.ReplaceAll(value, "\r", "")
+	return strings.ReplaceAll(value, "\n", `\n`)
 }
 
 func waitForZAP(runtime *zapRuntime, timeout time.Duration) error {

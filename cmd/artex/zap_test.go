@@ -56,6 +56,70 @@ func TestWriteZAPConfigIsPrivate(t *testing.T) {
 			t.Fatalf("ZAP config is missing required setting %q", expected)
 		}
 	}
+
+	// t.Setenv 与 t.Parallel() 互斥：本测试必须保持串行。
+	t.Setenv("ARTEX_UA_MODE", "stealth")
+	t.Setenv("ARTEX_UA", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ARTEX-TEST-UA")
+	t.Setenv("ARTEX_UA_TARGETS", "")
+	path2, err := writeZAPConfig("fixture-only-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(path2) })
+	raw2, err := os.ReadFile(path2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "network.connection.defaultUserAgent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) ARTEX-TEST-UA"
+	if !strings.Contains(string(raw2), want) {
+		t.Fatalf("ZAP config missing UA override %q, got:\n%s", want, raw2)
+	}
+	if strings.Contains(string(raw2), "spa-api-recon") {
+		t.Fatalf("ZAP config still carries tool fingerprint:\n%s", raw2)
+	}
+}
+
+func TestWriteZAPConfigOmitsUAInToolMode(t *testing.T) {
+	// t.Setenv 与 t.Parallel() 互斥：本测试必须保持串行。
+	t.Setenv("ARTEX_UA_MODE", "tool")
+	t.Setenv("ARTEX_UA", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ARTEX-TEST-UA")
+	t.Setenv("ARTEX_UA_TARGETS", "")
+
+	path, err := writeZAPConfig("fixture-only-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(path) })
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "network.connection.defaultUserAgent") {
+		t.Fatalf("tool mode must not write a UA override, got:\n%s", raw)
+	}
+	for _, expected := range []string{
+		"mcp.enabled=true",
+		"mcp.port=8282",
+		"mcp.securityKeyEnabled=true",
+		"mcp.securityKey=fixture-only-key",
+		"mcp.secureOnly=false",
+	} {
+		if !strings.Contains(string(raw), expected) {
+			t.Fatalf("ZAP config is missing required setting %q", expected)
+		}
+	}
+}
+
+// TestDumpZAPConfigForVerify 只在手工验证时启用（V4）：写出 properties 且不删除，供 cat。
+func TestDumpZAPConfigForVerify(t *testing.T) {
+	if os.Getenv("ARTEX_UA_VERIFY_DUMP") == "" {
+		t.Skip("仅手工验证时启用")
+	}
+	path, err := writeZAPConfig("verify-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("properties: %s", path) // 不删除，供 cat
 }
 
 func TestStartZAPRuntimeDisabledByDefault(t *testing.T) {
