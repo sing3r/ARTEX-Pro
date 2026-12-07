@@ -753,7 +753,7 @@ export const api = {
   downloadFindingBurpPackage: (taskId: string, findingId: string) =>
     downloadBinary(
       `/tasks/${encodeURIComponent(taskId)}/findings/${encodeURIComponent(findingId)}/burp-package`,
-      `artex-finding-${findingId}-burp.zip`,
+      `finding-${findingId}-burp.zip`,
     ),
   findingTraffic: (id: string, contextTask?: string) =>
     get<FindingTraffic>(

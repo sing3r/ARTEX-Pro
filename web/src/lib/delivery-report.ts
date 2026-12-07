@@ -40,12 +40,12 @@ const burpStatus =
 const locationLine = /^(?:[-*+]\s+)?(?:触发位置[：:]|\*\*触发位置(?:[：:]\*\*|\*\*[：:]))\s*(.*)$/;
 const reportFieldLine = /^(?:[-*+]\s+)?(?:\*\*)?([^：:*]+)(?:\*\*)?[：:](?:\*\*)?\s*(.*)$/;
 const requiredTestFacts = ["测试角色", "预期行为", "实际结果"];
-const testFactsMarker = "<!-- artex:developer-test-facts-v1 -->";
-const reportFieldsMarker = "<!-- artex:developer-report-fields-v1 -->";
+const testFactsMarker = "<!-- platform:developer-test-facts-v1 -->";
+const reportFieldsMarker = "<!-- platform:developer-report-fields-v1 -->";
 const chainStage = /^(入口|校验缺口|实际影响)[：:]\s*/;
 const implementationOnly =
   /^(?:源码位置(?:与(?:现有|当前|具体)实现)?|(?:现有|当前|具体)实现|根因)(?:尚未|未|待)(?:核实|确认|定位|验证)[。！？；]?$/;
-const appendixMarker = /^(?:\\)?<!--\s*artex:bound-traffic-evidence\s*-->(?:\\)?$/;
+const appendixMarker = /^(?:\\)?<!--\s*platform:bound-traffic-evidence\s*-->(?:\\)?$/;
 const packetFence = /^(?:http|https|curl)(?:\s|$)/i;
 const requestLine = /(?:^|[\s`])(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)\s+(?:\/|https?:|\*)/i;
 const credentials =
@@ -151,7 +151,7 @@ function parseBoundHTTPRequest(urlValue: string, packet: string): ParsedHTTPRequ
 }
 
 function boundHTTPRequestsForReplay(content: string): BoundHTTPRequestSelection {
-  const marker = "<!-- artex:bound-traffic-evidence -->";
+  const marker = "<!-- platform:bound-traffic-evidence -->";
   const markerIndex = content.indexOf(marker);
   if (markerIndex < 0) return { requests: [], incompleteCount: 0 };
   const appendix = content.slice(markerIndex + marker.length);

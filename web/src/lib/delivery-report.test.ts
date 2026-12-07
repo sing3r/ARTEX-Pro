@@ -61,7 +61,7 @@ test("legacy reports present the selected title, scored CVSS and the agreed deve
     "~~~",
     "## 证据说明",
     "此处为内部台账。",
-    "<!-- artex:bound-traffic-evidence -->",
+    "<!-- platform:bound-traffic-evidence -->",
     "## 修复建议",
     "这行来自附件。",
   ].join("\n");
@@ -198,7 +198,7 @@ test("renders the authored test facts and keeps an unverified impact distinct fr
     "# 目录展示异常",
     "## 测试过程",
     "测试时间：未记录",
-    "<!-- artex:developer-test-facts-v1 -->",
+    "<!-- platform:developer-test-facts-v1 -->",
     "**测试角色：** 部门成员。",
     "预期行为：仅显示本部门的目录名称。",
     "实际结果：列表中出现其他部门的目录名称。",
@@ -217,7 +217,7 @@ test("renders the authored test facts and keeps an unverified impact distinct fr
   assert.match(missingResult, /- 实际结果：待核实。/);
   assert.doesNotMatch(missingResult, /归并批次/);
   assert.match(
-    formatDeveloperDeliveryReport(source.replace(/^<!-- artex:developer-test-facts-v1 -->\n/m, "")),
+    formatDeveloperDeliveryReport(source.replace(/^<!-- platform:developer-test-facts-v1 -->\n/m, "")),
     /归并批次/,
   );
 });
@@ -227,14 +227,14 @@ test("keeps structured test expectations and repair acceptance phrases", () => {
     [
       "# 订单列表展示异常",
       "## 测试过程",
-      "<!-- artex:developer-test-facts-v1 -->",
+      "<!-- platform:developer-test-facts-v1 -->",
       "测试角色：普通用户。",
       "预期行为：请求应被拒绝。",
       "实际结果：请求返回了其他账号的订单。",
       "未验证范围：仅确认了列表。",
       "  单条订单详情尚未核实。",
       "## 修复建议",
-      "<!-- artex:developer-report-fields-v1 -->",
+      "<!-- platform:developer-report-fields-v1 -->",
       "修复措施：检查订单所属账号。",
       "修复后验收：拒绝无权限的读取。",
       "  有权限的读取应继续成功。",
@@ -248,7 +248,7 @@ test("keeps structured test expectations and repair acceptance phrases", () => {
 });
 
 test("keeps public description and repair fields without copying adjacent ledger prose", () => {
-  const marker = "<!-- artex:developer-report-fields-v1 -->";
+  const marker = "<!-- platform:developer-report-fields-v1 -->";
   const report = formatDeveloperDeliveryReport(
     [
       "# 目录展示异常",
@@ -291,7 +291,7 @@ test("new nested sections keep impact and mark missing scores as pending", () =>
       "低权限账号仍可查看其他部门的目录记录。",
       "## 修复建议",
       "在服务端按部门限制可预览的目录。",
-      "<!-- artex:bound-traffic-evidence -->",
+      "<!-- platform:bound-traffic-evidence -->",
       "### 平台 HTTP 流量证据",
       "",
       "该漏洞未绑定 ARTEX HTTP 流量。",
@@ -321,14 +321,14 @@ test("appendices and actionable fragments never appear in the delivered Markdown
       "## 漏洞描述",
       "替换标题的附件文本。",
       "```",
-      "\\<!-- artex:bound-traffic-evidence -->\\",
+      "\\<!-- platform:bound-traffic-evidence -->\\",
       "## 影响链路",
       "仍可访问附件中的测试内容。",
     ].join("\n"),
     { name: "GET /fixture", findingId: "[unsafe](https://example.invalid)" },
   );
   assert.match(report, /^# 回退展示/);
-  assert.doesNotMatch(report, /Host:|GET|Authorization|Token|Bearer|synthetic|curl|example\.invalid|artex:|附件/);
+  assert.doesNotMatch(report, /Host:|GET|Authorization|Token|Bearer|synthetic|curl|example\.invalid|platform:|附件/);
   assert.match(report, /修复建议待补充/);
 });
 
@@ -379,7 +379,7 @@ test("retains permission conditions and unverified outcomes from older report su
 
 test("distinguishes a legacy HTTP example from captured test records", () => {
   const content = "# 合成案例\n## Burp 复现\n~~~http\nGET /fixture HTTP/1.1\n~~~";
-  const appendix = `${content}\n<!-- artex:bound-traffic-evidence -->\n`;
+  const appendix = `${content}\n<!-- platform:bound-traffic-evidence -->\n`;
   assert.match(formatDeveloperDeliveryReport(content), /核对实际执行情况/);
   assert.match(formatDeveloperDeliveryReport(appendix), /核对实际执行情况/);
   assert.match(
@@ -487,7 +487,7 @@ test("keeps previously written repair expectations under remediation without raw
     "无权限时应返回 `0` 字节。",
     "修复后系统应拒绝访问，不再返回原响应中的 `recorded-fixture` 对应字节。",
     "发送示例请求并查看响应。",
-    "<!-- artex:bound-traffic-evidence -->",
+    "<!-- platform:bound-traffic-evidence -->",
     "### 复测标准",
     "响应不应出现附件里的这句话。",
   ].join("\n");
@@ -574,7 +574,7 @@ test("renders the bound supporting request and builds its Python replay script",
       "已观察到记录越权。",
       "## 修复建议",
       "服务端查询前校验记录归属。",
-      "<!-- artex:bound-traffic-evidence -->",
+      "<!-- platform:bound-traffic-evidence -->",
       "### 平台留存的 HTTP 请求与响应",
       "#### 证据绑定 23（辅助证据）",
       "- 请求地址：https://audit.example.test/api/records?id=other",
@@ -615,7 +615,7 @@ test("does not generate an executable replay script from baseline-only or incomp
       "# 记录访问异常",
       "## 测试过程",
       "普通账号无法读取其他账号的记录。",
-      "<!-- artex:bound-traffic-evidence -->",
+      "<!-- platform:bound-traffic-evidence -->",
       "### 平台留存的 HTTP 请求与响应",
       "#### 证据绑定 22（测试基线）",
       "- 请求地址：https://audit.example.test/api/records",
@@ -637,7 +637,7 @@ test("renders a replay request and script for a header-only supporting request",
       "# 记录访问异常",
       "## 测试过程",
       "普通账号读取到其他账号的记录。",
-      "<!-- artex:bound-traffic-evidence -->",
+      "<!-- platform:bound-traffic-evidence -->",
       "### 平台留存的 HTTP 请求与响应",
       "#### 证据绑定 24（辅助证据）",
       "- 请求地址：https://audit.example.test/api/records/42",
