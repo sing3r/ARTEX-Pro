@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
+	"github.com/wpsec/ARTEX-local/netprofile"
 	"io"
 	"log"
 	"net/http"
@@ -441,6 +442,12 @@ func (s *Server) runHTTPTool(ctx context.Context, execRaw json.RawMessage, param
 	}
 	for k, v := range spec.Headers {
 		req.Header.Set(k, renderTemplate(v, params, identity))
+	}
+	// 同上：未显式配置 User-Agent 时不要落到 Go-http-client/1.1。
+	if req.Header.Get("User-Agent") == "" {
+		if ua := netprofile.UserAgent("customtool"); ua != "" {
+			req.Header.Set("User-Agent", ua)
+		}
 	}
 	client := &http.Client{Timeout: timeoutOr(spec.TimeoutMs, 30000)}
 	runInfo := agent.RunInfoFrom(ctx)

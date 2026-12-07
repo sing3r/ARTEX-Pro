@@ -17,6 +17,7 @@ import (
 	"time"
 
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/wpsec/ARTEX-local/netprofile"
 )
 
 const (
@@ -139,6 +140,13 @@ func executeApprovedServiceRequest(parent context.Context, service approvedTaskS
 		return approvedServiceResponse{}, fmt.Errorf("构建服务请求失败：%w", err)
 	}
 	request.Header = headers
+	// 调用方没显式给 User-Agent 时，Go 会默认发 Go-http-client/1.1 —— 这是最容易被
+	// WAF 一句话判掉的标识。这里补一个浏览器 UA；ARTEX_UA_MODE=tool 时返回空，保持旧行为。
+	if request.Header.Get("User-Agent") == "" {
+		if ua := netprofile.UserAgent("service"); ua != "" {
+			request.Header.Set("User-Agent", ua)
+		}
+	}
 	request.Host = service.Host
 	if service.HTTPHost != "" {
 		request.Host = service.HTTPHost
