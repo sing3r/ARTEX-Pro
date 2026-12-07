@@ -98,11 +98,35 @@ function neutralize(txt, n) {
   }
   const launchArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
   if (cfg.proxy) launchArgs.push(`--proxy-server=${cfg.proxy}`);
+  // 去掉 navigator.webdriver 这个最基础的自动化标记（headless 默认为 true）。
+  launchArgs.push('--disable-blink-features=AutomationControlled');
   const browser = await puppeteer.launch({
     executablePath: cfg.chromium, headless: cfg.headless ? 'new' : false,
     args: launchArgs
   });
   const page = await browser.newPage();
+
+  // ---- 去除 HeadlessChrome 指纹 -------------------------------------------------
+  // puppeteer 默认发 "HeadlessChrome/<ver>"，这是最强的自动化标识：不用行为分析，
+  // 单看 UA 就能判掉。配置优先级：cfg.userAgent > ARTEX_UA > 内置池。
+  // ARTEX_UA_MODE=tool 时保持原样，与其它工具的回退开关一致。
+  if ((process.env.ARTEX_UA_MODE || '').trim().toLowerCase() !== 'tool') {
+    const UA_POOL = [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36 Edg/127.0.0.0',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+    ];
+    const browserUA = cfg.userAgent || (process.env.ARTEX_UA || '').trim()
+      || UA_POOL[Math.floor(Math.random() * UA_POOL.length)];
+    const acceptLanguage = 'en-US,en;q=0.9,zh-CN;q=0.8';
+    await page.setUserAgent(browserUA, { acceptLanguage });
+    await page.setExtraHTTPHeaders({ 'Accept-Language': acceptLanguage });
+    // setExtraHTTPHeaders 不会覆盖 navigator.webdriver，这里在文档加载前抹掉。
+    await page.evaluateOnNewDocument(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    });
+  }
 
   // ---- WebSocket frame capture via CDP (fetch/XHR interception can't see WS) ----
   if (cfg.recordWs) {

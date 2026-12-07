@@ -16,15 +16,79 @@ Static SPA bundle harvester. Framework-agnostic; tuned for webpack + Vite.
 
 Stdlib only. TLS verification is disabled (recon against self-signed/internal hosts).
 """
-import sys, os, re, ssl, json, urllib.request, urllib.parse
+import sys, os, re, ssl, json, random, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
-UA = "Mozilla/5.0 (spa-api-recon)"
+# ---- UA（受 ARTEX_UA / ARTEX_UA_POOL / ARTEX_UA_MODE 控制）------------------
+# 默认不再发送工具自身标识；ARTEX_UA_MODE=tool 回退到改动前的固定 UA。
+# 显式指定单个 UA：ARTEX_UA="Mozilla/5.0 (...)"; 外部池：ARTEX_UA_POOL=/path/ua.txt
+_UA_POOL_DEFAULT = (
+    # 只收 Chromium 家族：下面的 _HEADERS_TEMPLATE 是 Chrome 形态（含 image/avif），
+    # 混入 Safari/Firefox 会造成 "UA 说 Safari、Accept 却带 avif" 的跨字段矛盾。
+    # 版本刻意避开安全工具默认常量：ZAP 2.17=Chrome/141，ZAP 旧 network 插件=Chrome/131，
+    # wafw00f 2.4.2=Firefox/130。
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36 Edg/127.0.0.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+)
+
+def _ua_enabled(target):
+    if os.environ.get("ARTEX_UA_MODE", "stealth").strip().lower() == "tool":
+        return False
+    raw = os.environ.get("ARTEX_UA_TARGETS", "").strip().lower()
+    if raw in ("off", "none"):
+        return False
+    if not raw:
+        return True
+    items = {p.strip() for p in raw.split(",")}
+    return "all" in items or target in items
+
+def resolve_ua(legacy, target="scripts"):
+    if not _ua_enabled(target):
+        return legacy
+    explicit = os.environ.get("ARTEX_UA", "").strip()
+    if explicit:
+        return explicit
+    pool = list(_UA_POOL_DEFAULT)
+    path = os.environ.get("ARTEX_UA_POOL", "").strip()
+    if path:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                extra = [ln.strip() for ln in fh if ln.strip() and not ln.lstrip().startswith("#")]
+        except OSError:
+            extra = []
+        if extra:
+            pool = extra
+    return random.choice(pool)
+UA = resolve_ua("Mozilla/5.0 (spa-api-recon)")
+
+# 完整浏览器请求头，随 UA 一起发。只带 User-Agent 的裸请求（缺 Accept /
+# Accept-Language / Sec-Fetch-*）比固定 UA 更容易被判自动化，所以这里补齐。
+# 池已收敛为 Chromium 家族，头模板与 UA 家族一致，不会出现 Firefox UA + avif 的矛盾。
+_HEADERS_TEMPLATE = {
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+    "Accept-Language": "en-US,en;q=0.9,zh-CN;q=0.8",
+    "Accept-Encoding": "gzip, deflate",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Connection": "keep-alive",
+}
+
+def build_headers(ua):
+    """返回本次请求的完整头；ua 为空（tool 模式）时只带 UA 之外的浏览器头。"""
+    headers = dict(_HEADERS_TEMPLATE)
+    if ua:
+        headers["User-Agent"] = ua
+    return headers
 
 def fetch(url, binary=False):
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        req = urllib.request.Request(url, headers=build_headers(UA))
         with urllib.request.urlopen(req, context=CTX, timeout=25) as r:
             data = r.read()
             return (data if binary else data.decode("utf-8", "ignore")), r.status
